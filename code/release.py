@@ -68,7 +68,7 @@ def promote(text):
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,'w') as z:z.writestr('index.py',text)
     fn.update_function_code(FunctionName=name,ZipFile=buf.getvalue())
-    fn.get_waiter('function_updated_v2').wait(FunctionName=name)
+    fn.get_waiter('function_updated').wait(FunctionName=name)
     target=fn.publish_version(FunctionName=name,Description=v)['Version']
     app={'version':0.0,'Resources':[{'Gateway':{'Type':'AWS::Lambda::Function','Properties':
          dict(Name=name,Alias='live',CurrentVersion=current,TargetVersion=target)}}]}

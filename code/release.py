@@ -48,7 +48,14 @@ def tests():
     check(masked and 'sam@example.com' not in clean,'PII fixture')
     answer,tokens=index.generate(runtime,clean)
     check('42' in answer and tokens>0,'Amount regression')
-    check(json.loads(index.json.dumps({'answer':answer}))['answer'],'Empty response')
+    from unittest.mock import patch
+    os.environ['ORIGIN']='https://example.org'
+    event=dict(requestContext={'authorizer':{'claims':{'cognito:username':'support'}}},
+               body=json.dumps(dict(model='micro',text='Sample')))
+    with patch('index.boto3.resource'),patch('index.boto3.client'),patch('index.filter_text',return_value=('Sample',False)),patch('index.generate',return_value=(answer,tokens)):
+        response=index.handler(event,None)
+        payload=json.loads(response['body'])
+        check(response['statusCode']==200 and payload['tokens']==tokens and payload['answer']=='Sample','JSON contract')
     note('Integration','PII masked and amount retained by Nova Micro')
     return text
 

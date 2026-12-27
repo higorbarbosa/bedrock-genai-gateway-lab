@@ -112,12 +112,12 @@ if cmd=='deployments':
         print(x['Timestamp'].strftime('%H:%M:%S'),x['HistorySummary'])
 if cmd=='user':
     c=session.client('cognito-idp')
-    a=dict(UserPoolId=d['Pool'],Username='support')
+    a=dict(UserPoolId=d['Pool'],Username=sys.argv[2] if len(sys.argv)>2 else 'support')
     password=getpass.getpass('Choose a unique 16+ character lab password (Aa1!): ')
     if len(password)<16:sys.exit('Too short')
     c.admin_create_user(**a,MessageAction='SUPPRESS',TemporaryPassword=password)
     c.admin_set_user_password(**a,Password=password,Permanent=True)
-    print('support',c.admin_get_user(**a)['UserStatus'])
+    print(a['Username'],c.admin_get_user(**a)['UserStatus'])
 elif cmd=='host':
     amp=session.client('amplify')
     target=dict(appId=d['SiteId'],branchName='main')
@@ -138,3 +138,37 @@ elif cmd=='host':
         if status=='SUCCEED':print(d['Url']);break
         if status in ('FAILED','CANCELLED'):sys.exit('Inspect Amplify')
         time.sleep(4)
+elif cmd=='edge':
+    import urllib.error
+    for headers in ({},{'X-Lab-Marker':'block-demo'}):
+        req=urllib.request.Request(d['Api'],data=b'{}',headers={'Content-Type':'application/json',**headers})
+        try:
+            with urllib.request.urlopen(req,timeout=10) as res:print('Unexpected success',res.status)
+        except urllib.error.HTTPError as e:print('WAF marker' if headers else 'No token',e.code,e.read().decode()[:120])
+elif cmd=='timing':
+    # Only this CLI benchmark uses a direct, unfiltered control. No user text.
+    import statistics
+    from index import generate,filter_text
+    import os
+    os.environ.update(GUARD=d['Guard'],REV=d['Rev'])
+    runtime=session.client('bedrock-runtime')
+    samples=[[],[]]
+    for i in range(6):
+        text='Summarize a duplicate charge of $42. The refund is pending.'
+        start=time.monotonic()
+        if i%2:text,_=filter_text(runtime,text,'INPUT')
+        answer,tokens=generate(runtime,text)
+        if i%2:filter_text(runtime,answer,'OUTPUT')
+        ms=round((time.monotonic()-start)*1000)
+        samples[i%2].append(ms)
+        print('Filtered' if i%2 else 'Control ',ms,'ms',tokens,'tokens',flush=True)
+    print('Median (ms)    Control',statistics.median(samples[0]),'   Filtered',statistics.median(samples[1]))
+elif cmd=='acl':
+    arn='arn:aws:apigateway:us-east-1::/restapis/'+d['Api'].split('/')[2].split('.')[0]+'/stages/lab'
+    acl=session.client('wafv2').get_web_acl_for_resource(ResourceArn=arn)['WebACL']
+    print('Web ACL',acl['Name'])
+    for rule in acl['Rules']:print(rule['Name'],rule['Action'])
+    g=session.client('bedrock').get_guardrail(guardrailIdentifier=d['Guard'],guardrailVersion=d['Rev'])
+    print('Guardrail',g['status'],'revision',g['version'])
+    for entry in g['sensitiveInformationPolicy']['piiEntities']:print(entry['type'],entry['action'])
+    print('Words',g['wordPolicy']['words'])

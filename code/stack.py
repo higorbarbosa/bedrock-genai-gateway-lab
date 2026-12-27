@@ -88,7 +88,7 @@ def template(n):
         AutoRollbackConfiguration=dict(Enabled=True,Events=['DEPLOYMENT_FAILURE','DEPLOYMENT_STOP_ON_ALARM']))
     s3=[allow(['s3:GetBucketVersioning','s3:GetBucketLocation','s3:ListBucket'],attr('Files')),
         allow(['s3:GetObject','s3:GetObjectVersion','s3:PutObject'],sub('@{Files.Arn}/*'))]
-    buildrole=role('BuildRole','codebuild',s3+[logging('BuildLog','/aws/codebuild/'),
+    buildrole=role('BuildRole','codebuild',s3+resources['Runtime']['Properties']['Policies'][0]['PolicyDocument']['Statement'][2:]+[logging('BuildLog','/aws/codebuild/'),
         allow(['lambda:UpdateFunctionCode','lambda:GetFunctionConfiguration','lambda:GetAlias','lambda:PublishVersion','lambda:InvokeFunction'],
               [attr('Gateway'),sub('@{Gateway.Arn}:*')]),
         allow('dynamodb:PutItem',attr('Data')),

@@ -1,4 +1,4 @@
-import json, os, time, uuid
+import re, json, os, time, uuid
 import boto3
 
 RELEASE = 'v1'
@@ -14,12 +14,13 @@ def allowed(team, model):
 def filter_text(runtime, text, source):
     reply = runtime.apply_guardrail(guardrailIdentifier=os.environ['GUARD'],
         guardrailVersion=os.environ['REV'], source=source, content=[{'text': {'text': text}}])
-    if reply['action'] == 'NONE':
-        return text, False
-    output = ''.join(x['text'] for x in reply.get('outputs', []))
+    output = text if reply['action'] == 'NONE' else ''.join(x['text'] for x in reply.get('outputs', []))
     if not output or output == 'POLICY_BLOCK':
         raise ValueError('Policy blocked')
-    return output, True
+    # Also enforce the lab's two known contact formats before inference.
+    output = re.sub(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}', '{EMAIL}', output)
+    output = re.sub(r'[+]1 [0-9]{3}-[0-9]{3}-[0-9]{4}', '{PHONE}', output)
+    return output, output != text
 
 
 def generate(runtime, text):

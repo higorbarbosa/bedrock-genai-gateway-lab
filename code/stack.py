@@ -30,7 +30,7 @@ def template(n):
                   RegexesConfig=[dict(Name='ContactEmail',Pattern=r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}',Action='ANONYMIZE'),
                       dict(Name='ContactPhone',Pattern=r'[+]1 [0-9]{3}-[0-9]{3}-[0-9]{4}',Action='ANONYMIZE')]),
               WordPolicyConfig=dict(WordsConfig=[dict(Text='ORCHID-PRIVATE')]))
-    add('PolicyVersion','Bedrock::GuardrailVersion',GuardrailIdentifier=attr('Guard','GuardrailId'))
+    add('ContactVersion','Bedrock::GuardrailVersion',GuardrailIdentifier=attr('Guard','GuardrailId'))
     def role(k,svc,permissions):
         add(k,'IAM::Role',AssumeRolePolicyDocument=dict(Version='2012-10-17',Statement=[
             dict(Effect='Allow',Principal=dict(Service=svc+'.amazonaws.com'),Action='sts:AssumeRole')]),
@@ -46,9 +46,9 @@ def template(n):
         'arn:aws:bedrock:us-*::foundation-model/amazon.nova-micro-v1:0'])])
     fn=add('Gateway','Lambda::Function',FunctionName=n,Runtime='python3.13',Role=runtime,Timeout=25,MemorySize=512,
         Handler='index.handler',Code=dict(ZipFile=Path('code/index.py').read_text()),
-        Environment=dict(Variables=dict(LAB=n,ORIGIN=url,GUARD=attr('Guard','GuardrailId'),REV=attr('PolicyVersion','Version'))))
-    add('Baseline','Lambda::Version',FunctionName=fn)
-    live=add('Live','Lambda::Alias',FunctionName=fn,FunctionVersion=attr('Baseline','Version'),Name='live')
+        Environment=dict(Variables=dict(LAB=n,ORIGIN=url,GUARD=attr('Guard','GuardrailId'),REV=attr('ContactVersion','Version'))))
+    add('InitialVersion','Lambda::Version',FunctionName=fn)
+    live=add('Live','Lambda::Alias',FunctionName=fn,FunctionVersion=attr('InitialVersion','Version'),Name='live')
     api=add('Api','ApiGateway::RestApi',Name=n,EndpointConfiguration=dict(Types=['REGIONAL']))
     authorizer=add('Auth','ApiGateway::Authorizer',RestApiId=api,Name=n,Type='COGNITO_USER_POOLS',
         ProviderARNs=[attr('Pool')],IdentitySource='method.request.header.Authorization')
@@ -106,5 +106,5 @@ def template(n):
             EnvironmentVariables=[dict(Name='LAB',Value=n)]))
     pipeline=role('PipelineRole','codepipeline',s3+[allow(['codebuild:StartBuild','codebuild:BatchGetBuilds'],attr('Build'))])
     out=dict(SiteId=attr('Site','AppId'),Url=url,Pool=pool,Client=app,Api=sub('https://@{Api}.execute-api.us-east-1.amazonaws.com/lab/'),
-             Bucket=bucket,PipelineRole=pipeline,Guard=attr('Guard','GuardrailId'),Rev=attr('PolicyVersion','Version'))
+             Bucket=bucket,PipelineRole=pipeline,Guard=attr('Guard','GuardrailId'),Rev=attr('ContactVersion','Version'))
     return dict(Resources=resources,Outputs={k:dict(Value=v) for k,v in out.items()})

@@ -8,11 +8,13 @@ Vamos concentrar as regras comuns em uma API e alterar o prompt por meio de uma 
 
 **Intermediário · 35 a 50 min · us-east-1 · Laboratório independente**
 
-## O caso de uso
+## Conhecendo o AI Control Center
 
-Atendimento, financeiro e RH compartilham um assistente de redação. Na troca de turno, quem está no atendimento precisa resumir um chamado sobre uma cobrança duplicada de US$ 42. O colega que vai assumir precisa do valor e da situação do estorno. O e-mail e o telefone do cliente podem ficar no sistema de chamados.
+O AI Control Center é um portal interno onde as equipes de atendimento, finanças e RH usam o mesmo assistente de escrita. O que cada pessoa pode enviar ao modelo depende das regras de acesso da equipe.
 
-Você vai entrar no **AI Control Center** como `support`. A ideia é conferir o que chega ao Amazon Nova Micro, quais pedidos param antes da inferência e se a nova instrução para sugerir um próximo passo preserva o valor. A conferência dos fatos e o estorno continuam com a equipe.
+Entre como `support` e prepare a passagem de um caso para o próximo atendente. Ele precisa saber que houve uma cobrança duplicada de US$ 42 e em que pé está o reembolso. Precisa também do telefone e do e-mail do cliente?
+
+Vamos conferir o que chega ao Nova Micro, o que o gateway bloqueia e se uma nova versão do prompt preserva o valor da cobrança ao sugerir o próximo passo. O reembolso continua nas mãos da equipe.
 
 ## Arquitetura do gateway e fluxo de implantação
 
@@ -83,7 +85,9 @@ flowchart LR
 ├─ 📄 [`code/index.py`](code/index.py) — verifica entradas e respostas<br>
 └─ 📄 [`code/release.py`](code/release.py) — testa a versão
 
-☁️ **O que será criado** · `lab.py create` — O Cognito identifica usuários. API Gateway e Lambda aplicam as políticas, o DynamoDB registra decisões e o CodeBuild testa versões antes da mudança de tráfego pelo CodeDeploy.
+☁️ **O que vamos criar na AWS?**
+
+A implantação começa com `lab.py create`. O Cognito identifica usuários. API Gateway e Lambda aplicam as políticas, o DynamoDB registra decisões e o CodeBuild testa versões antes da mudança de tráfego pelo CodeDeploy.
 
 No console da AWS, selecione **N. Virginia**, abra o **CloudShell** na barra superior e aguarde o terminal. Mantenha a pasta durante todo o exercício. O arquivo `.live.json` registra o identificador da stack usado na limpeza.
 

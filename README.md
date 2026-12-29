@@ -8,11 +8,13 @@ We'll put the shared rules behind a single API and change the prompt through a p
 
 **Intermediate · 35–50 min · us-east-1 · Standalone lab**
 
-## The use case
+## Meet AI Control Center
 
-Support, finance and HR share an internal writing assistant. A support agent needs a short handoff about a duplicate $42 charge. The next agent needs the amount and the refund status. The customer's email and phone number can stay in the ticketing system.
+AI Control Center is an internal portal where support, finance and HR share a writing assistant. Each team has rules about what its members can send to a model.
 
-Open **AI Control Center** as `support`. Your job is to check what reaches Amazon Nova Micro, which requests stop earlier and whether a new instruction to suggest a next step preserves the amount. A person still checks the facts and handles the refund.
+Sign in as `support` to prepare a handoff. The next agent needs to know about a duplicate $42 charge and the refund status. Do they need the customer’s phone number and email address too?
+
+We’ll check what reaches Nova Micro, what the gateway blocks and whether a new prompt preserves the amount when suggesting a next step. The team still handles the refund.
 
 ## Architecture and request flow
 
@@ -83,7 +85,9 @@ flowchart LR
 ├─ 📄 [`code/index.py`](code/index.py) — checks prompts and responses<br>
 └─ 📄 [`code/release.py`](code/release.py) — runs release checks
 
-☁️ **What gets created** · `lab.py create` — Cognito identifies callers. API Gateway and Lambda enforce policy, DynamoDB logs decisions and CodeBuild tests releases before CodeDeploy shifts traffic.
+☁️ **What will we create on AWS?**
+
+Deployment starts with `lab.py create`. Cognito identifies callers. API Gateway and Lambda enforce policy, DynamoDB logs decisions and CodeBuild tests releases before CodeDeploy shifts traffic.
 
 In the AWS console select **N. Virginia**, open **CloudShell** from the top bar and wait for the prompt. Keep this directory throughout the lab. `.live.json` records the unique stack ID used for cleanup.
 

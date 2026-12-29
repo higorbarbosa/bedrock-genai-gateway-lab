@@ -76,11 +76,26 @@ flowchart LR
 
 ### 1. Deploy the gateway
 
+#### Explore the project
+
+📂 **bedrock-genai-gateway-lab/**<br>
+├─ 📄 [`code/stack.py`](code/stack.py) — defines the gateway<br>
+├─ 📄 [`code/index.py`](code/index.py) — checks prompts and responses<br>
+└─ 📄 [`code/release.py`](code/release.py) — runs release checks
+
+☁️ **What gets created** · `lab.py create` — Cognito identifies callers. API Gateway and Lambda enforce policy, DynamoDB logs decisions and CodeBuild tests releases before CodeDeploy shifts traffic.
+
 In the AWS console select **N. Virginia**, open **CloudShell** from the top bar and wait for the prompt. Keep this directory throughout the lab. `.live.json` records the unique stack ID used for cleanup.
 
 ```bash
 git clone https://github.com/higorbarbosa/bedrock-genai-gateway-lab.git
 cd bedrock-genai-gateway-lab
+ls -1
+```
+
+Check that the listing includes `code`. If it’s missing, check your directory with `pwd` before continuing.
+
+```bash
 python3 lab.py create
 python3 lab.py inspect
 ```
